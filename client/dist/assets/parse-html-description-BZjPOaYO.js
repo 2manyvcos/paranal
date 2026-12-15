@@ -1,0 +1,1 @@
+import{ar as e,ir as t}from"./reference-CRzd9aYp.js";var n=n=>{let r=t(n,{removeTags:[`img`,`picture`]});return e(r)};export{n as parseHtmlDescription};

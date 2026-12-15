@@ -19,36 +19,34 @@ const allocateEventSource = () => {
     },
     { signal: sourceController.signal },
   );
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      if (document.visibilityState !== 'hidden') return;
-      eventSource.close();
-    },
-    { signal: sourceController.signal },
-  );
-  window.addEventListener(
-    'beforeunload',
-    () => {
-      eventSource.close();
-    },
-    { signal: sourceController.signal },
-  );
+  sourceController.signal.addEventListener('abort', () => {
+    eventSource.close();
+  });
   return eventSource;
 };
 
 const dataProvider = new ParanalProvider(getAPIURL());
 const eventReceiver = new ParanalReceiver(allocateEventSource());
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') return;
+function isWindowActive() {
+  return (
+    document.visibilityState !== 'hidden' && (window.navigator?.onLine ?? true)
+  );
+}
+if (!isWindowActive()) sourceController?.abort();
+function windowStateChanged() {
+  if (!isWindowActive()) {
+    sourceController?.abort();
+    return;
+  }
   eventReceiver.setEventSource(allocateEventSource());
   dataProvider.notify(undefined);
-});
-
-window.addEventListener('online', () => {
-  eventReceiver.setEventSource(allocateEventSource());
-  dataProvider.notify(undefined);
+}
+document.addEventListener('visibilitychange', windowStateChanged);
+window.addEventListener('online', windowStateChanged);
+window.addEventListener('offline', windowStateChanged);
+window.addEventListener('beforeunload', () => {
+  sourceController?.abort();
 });
 
 export default function Data({ children }: { children: ReactNode }) {
